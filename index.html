@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste Login</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;min-height:100vh;background:#0b0618;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:-40%;background:conic-gradient(from 0deg,#7c3aed,#ec4899,#2563eb,#06b6d4,#7c3aed);filter:blur(90px);opacity:.55;animation:spin 18s linear infinite;z-index:-1}
+@keyframes spin{to{transform:rotate(360deg)}}
+.wrap{max-width:480px;margin:0 auto;padding:36px 18px 60px}.logo{width:64px;height:64px;margin:0 auto 16px;border-radius:18px;display:grid;place-items:center;font-size:32px;background:linear-gradient(135deg,#a855f7,#ec4899);box-shadow:0 18px 40px #ec489966}
+h1{text-align:center;margin:0 0 8px;font-size:34px}.sub{text-align:center;color:#d8d2f5;margin:0 0 24px;line-height:1.5}
+.card{background:#17102acc;border:1px solid #ffffff22;border-radius:24px;padding:22px;backdrop-filter:blur(14px);box-shadow:0 24px 60px #0008}
+.tabs{display:flex;background:#0d0820;border-radius:14px;padding:5px;margin-bottom:18px}.tabs button{flex:1;border:0;padding:12px;border-radius:10px;background:transparent;color:#cfc8ee;font-weight:700;cursor:pointer}.tabs button.on{background:linear-gradient(90deg,#8b5cf6,#ec4899);color:#fff}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 7px}input,textarea,select{width:100%;padding:14px;border-radius:12px;border:1px solid #ffffff2a;background:#0d0820;color:#fff;font-size:16px}
+.btn{width:100%;border:0;padding:15px;border-radius:12px;margin-top:18px;background:linear-gradient(90deg,#8b5cf6,#ec4899);color:#fff;font-weight:800;font-size:16px;cursor:pointer}
+.ghost{background:#ffffff14}.or{text-align:center;color:#bdb4e6;margin:18px 0 10px}#gbtn{display:flex;justify-content:center;min-height:44px}
+.err{display:none;background:#7f1d3d;border:1px solid #f472b6;padding:13px;border-radius:12px;margin-top:14px;line-height:1.4}.ok{background:#14532d;border-color:#4ade80}
+.task{display:flex;gap:10px;align-items:center;background:#ffffff10;padding:12px;border-radius:12px;margin:10px 0}.task span{flex:1}.done{text-decoration:line-through;opacity:.6}
+.small{color:#cfc8ee;font-size:14px;line-height:1.5}.row{display:flex;gap:10px}.row>*{flex:1}
+@media(max-width:520px){h1{font-size:28px}.wrap{padding:24px 14px 44px}.card{padding:18px}}
+</style></head><body><main class="wrap">
+<div class="logo">⚡</div><h1 id="title">Bem-vindo de volta</h1>
+<p class="sub">Entre com e-mail e senha ou com sua conta Google para ver suas tarefas — funciona no celular e no computador.</p>
+
+<section class="card" id="auth">
+<div class="tabs"><button id="tabIn" class="on" onclick="mode('in')">Entrar</button><button id="tabUp" onclick="mode('up')">Criar conta</button></div>
+<div id="nameBox" style="display:none"><label>Nome</label><input id="name" placeholder="Seu nome"></div>
+<label>E-mail</label><input id="email" type="email" placeholder="voce@exemplo.com" autocomplete="email">
+<label>Senha</label><input id="pass" type="password" placeholder="••••••••" autocomplete="current-password">
+<button class="btn" id="mainBtn" onclick="submitAuth()">⚡ Entrar no painel</button>
+<div class="or">ou</div><div id="gbtn"></div>
+<div class="err" id="err"></div>
+<button class="btn ghost" onclick="testLogin()">✨ Entrar com a conta de teste</button>
+<p class="small" style="text-align:center">wenderson@teste.local · senha 1234</p>
+</section>
+
+<section class="card" id="panel" style="display:none">
+<h2 id="hello" style="margin-top:0"></h2><p class="small" id="who"></p>
+<div class="row"><input id="newTask" placeholder="Nova tarefa"><button class="btn" style="margin-top:0;flex:0 0 110px" onclick="addTask()">Adicionar</button></div>
+<div id="tasks"></div>
+<label>Nome no perfil</label><input id="pname">
+<label>Bio</label><textarea id="pbio" rows="2" placeholder="Conte algo sobre você"></textarea>
+<label>Tema</label><select id="ptheme"><option value="roxo">Roxo</option><option value="verde">Verde</option><option value="azul">Azul</option><option value="rosa">Rosa</option></select>
+<button class="btn" onclick="saveProfile()">Salvar perfil</button>
+<button class="btn ghost" onclick="logout()">Sair</button>
+<div class="err ok" id="ok"></div>
+</section>
+</main>
+<script>
+const CLIENT_ID='610676246367-nhdk0usa6n6m61n11hhjso6od8l9rv1c.apps.googleusercontent.com';
+let curMode='in';
+const $=id=>document.getElementById(id);
+const users=()=>JSON.parse(localStorage.getItem('tl_users')||'[]');
+const saveUsers=u=>localStorage.setItem('tl_users',JSON.stringify(u));
+const session=()=>JSON.parse(localStorage.getItem('tl_session')||'null');
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return String(h)}
+function showErr(m,ok){const e=ok?$('ok'):$('err');e.textContent=m;e.style.display='block';if(ok)setTimeout(()=>e.style.display='none',2500)}
+function mode(m){curMode=m;$('tabIn').className=m=='in'?'on':'';$('tabUp').className=m=='up'?'on':'';$('nameBox').style.display=m=='up'?'block':'none';$('mainBtn').textContent=m=='up'?'⚡ Criar conta e entrar':'⚡ Entrar no painel';$('err').style.display='none'}
+function enter(u){localStorage.setItem('tl_session',JSON.stringify({email:u.email,name:u.name}));render()}
+function submitAuth(){
+ const email=$('email').value.trim().toLowerCase(),pass=$('pass').value,name=$('name').value.trim();
+ if(!email||!pass)return showErr('Preencha e-mail e senha.');
+ let us=users();let u=us.find(x=>x.email===email);
+ if(curMode=='up'){
+   if(u)return showErr('Esse e-mail já tem conta. Toque em Entrar.');
+   u={email,name:name||email.split('@')[0],pass:hash(pass),bio:'',theme:'roxo',tasks:[{t:'Primeira tarefa',done:false}]};
+   us.push(u);saveUsers(us);enter(u);
+ }else{
+   if(email==='wenderson@teste.local'&&pass==='1234')return testLogin();
+   if(!u||u.pass!==hash(pass))return showErr('E-mail ou senha incorretos neste aparelho. Se criou a conta em outro dispositivo, entre com o Google.');
+   enter(u);
+ }
+}
+function testLogin(){let us=users();let u=us.find(x=>x.email==='wenderson@teste.local');
+ if(!u){u={email:'wenderson@teste.local',name:'Wenderson',pass:hash('1234'),bio:'Conta de teste',theme:'roxo',tasks:[{t:'Primeira tarefa no painel',done:false}]};us.push(u);saveUsers(us)}
+ enter(u)}
+function onGoogle(resp){
+ try{
+  const p=JSON.parse(atob(resp.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+  if(p.aud!==CLIENT_ID)throw 0;
+  let us=users();let u=us.find(x=>x.email===p.email);
+  if(!u){u={email:p.email,name:p.name||p.email,bio:'',theme:'roxo',tasks:[{t:'Primeira tarefa',done:false}]};us.push(u)}
+  else if(p.name)u.name=p.name;
+  saveUsers(us);enter(u);
+ }catch(e){showErr('Não consegui confirmar o login com o Google. Tente de novo.')}
+}
+function initGoogle(){
+ if(!window.google||!google.accounts)return setTimeout(initGoogle,300);
+ google.accounts.id.initialize({client_id:CLIENT_ID,callback:onGoogle});
+ google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',width:320,text:'continue_with',locale:'pt-BR'});
+}
+function current(){const s=session();if(!s)return null;return users().find(u=>u.email===s.email)||null}
+function render(){
+ const u=current();
+ $('auth').style.display=u?'none':'block';$('panel').style.display=u?'block':'none';
+ if(!u)return;
+ $('title').textContent='Seu painel';$('hello').textContent='Olá, '+u.name+' 👋';$('who').textContent=u.email;
+ $('pname').value=u.name;$('pbio').value=u.bio||'';$('ptheme').value=u.theme||'roxo';
+ $('tasks').innerHTML=(u.tasks||[]).map((t,i)=>`<div class="task"><input type="checkbox" style="width:auto" ${t.done?'checked':''} onchange="toggleTask(${i})"><span class="${t.done?'done':''}">${t.t.replace(/</g,'&lt;')}</span><button class="btn ghost" style="width:auto;margin:0;padding:8px 12px" onclick="delTask(${i})">Excluir</button></div>`).join('')||'<p class="small">Nenhuma tarefa ainda.</p>';
+}
+function mutate(fn){let us=users();const s=session();const u=us.find(x=>x.email===s.email);fn(u);saveUsers(us);render()}
+function addTask(){const v=$('newTask').value.trim();if(!v)return;$('newTask').value='';mutate(u=>u.tasks.push({t:v,done:false}))}
+function toggleTask(i){mutate(u=>u.tasks[i].done=!u.tasks[i].done)}
+function delTask(i){mutate(u=>u.tasks.splice(i,1))}
+function saveProfile(){mutate(u=>{u.name=$('pname').value.trim()||u.name;u.bio=$('pbio').value;u.theme=$('ptheme').value});showErr('Perfil salvo neste aparelho.',true)}
+function logout(){localStorage.removeItem('tl_session');$('title').textContent='Bem-vindo de volta';render();initGoogle()}
+render();initGoogle();
+</script></body></html>
